@@ -1,0 +1,109 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Debris = game:GetService("Debris")
+
+-- 1. MIQUEl ULTRA PHONK REFERENCE ASSETS
+local BLOOD_PART = ReplicatedStorage:WaitForChild("Blood") -- Part with ParticleEmitter(You make not me you naughty boyyyy >:(, Btw it gonna act as blood is getting leak)
+local FLESH_PART = ReplicatedStorage:WaitForChild("Flesh") -- MeshPart/Part(Make it thin as it goona describe as blood drops)
+
+-- 2. STAIENAE CLOTHIHNGA FUNCTICONA
+local function stainClothing(character)
+    local shirt = character:FindFirstChildOfClass("Shirt")
+    local pants = character:FindFirstChildOfClass("Pants")
+    
+    -- Tints clothes to dark like color kinda, soaked-blood red 
+    if shirt then shirt.Color3 = Color3.fromRGB(120, 30, 30) end
+    if pants then pants.Color3 = Color3.fromRGB(120, 30, 30) end
+end
+
+-- 3. FLESH SCATTER AROUND YOU FUNCTICONA
+local function scatterFlesh(position)
+    local flesh = FLESH_PART:Clone()
+    flesh.Position = position + Vector3.new(0, 1, 0)
+    flesh.Parent = workspace
+    flesh.CanCollide = true
+    
+    -- Physics: Throws flesh in random directions in where like any where even there too
+    local force = Vector3.new(math.random(-25, 25), math.random(20, 45), math.random(-25, 25))
+    flesh.AssemblyLinearVelocity = force
+    flesh.AssemblyAngularVelocity = Vector3.new(math.random(-50, 50), 50, 50)
+    
+    Debris:AddItem(flesh, 15) -- Cleans up after 15 seconds
+end
+
+-- 4. PUOL OF BLOOD ON GROUND FUNCTION
+local function spawnPool(part)
+    local params = RaycastParams.new()
+    params.FilterDescendantsInstances = {part.Parent}
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    
+    local result = workspace:Raycast(part.Position, Vector3.new(0, -10, 0), params)
+    if result then
+        local pool = Instance.new("Part")
+        pool.Name = "BloodPool"
+        pool.Size = Vector3.new(math.random(1.5, 3), 0.05, math.random(1.5, 3))
+        pool.Color = Color3.fromRGB(100, 0, 0)
+        pool.Material = Enum.Material.SmoothPlastic
+        pool.Position = result.Position + Vector3.new(0, 0.02, 0)
+        pool.Anchored = true
+        pool.CanCollide = false
+        pool.Parent = workspace
+        
+        local mesh = Instance.new("CylinderMesh")
+        mesh.Parent = pool
+        Debris:AddItem(pool, 40)
+    end
+end
+
+-- 5. MAIN CGORE ENGINEERING AT HARVARD, MY DREAM UNIVARSITY BTW
+local function handleGore(character, isDeath)
+    local limbs = {"LeftLeg", "RightLeg", "Left Arm", "Right Arm", "Torso"}
+    local target = character:FindFirstChild(limbs[math.random(1, #limbs)]) or character.PrimaryPart
+    if not target then return end
+    
+    -- Apply T-Shirt stain kokolalaaaaaAAAHH
+    stainClothing(character)
+    
+    -- Clone blood particle part
+    local bloodClone = BLOOD_PART:Clone()
+    bloodClone.Position = target.Position
+    bloodClone.Parent = workspace
+    
+    local emitter = bloodClone:FindFirstChildOfClass("ParticleEmitter")
+    if emitter then
+        emitter:Emit(isDeath and 60 or 10)
+    end
+    Debris:AddItem(bloodClone, 3)
+    
+    if isDeath then
+        -- SCATTER FLESH: 5-8 pieCes on dEath
+        for i = 1, math.random(5, 8) do
+            scatterFlesh(target.Position)
+        end
+        
+        -- CONTINUOUS DRIP: Body bleeds out on floor
+        task.spawn(function()
+            for i = 1, 8 do
+                if not target.Parent then break end
+                spawnPool(target)
+                task.wait(2)
+            end
+        end)
+    else
+        -- MINOR HIT: Just one pool
+        spawnPool(target)
+    end
+end
+
+-- 6. INITIALIZING TO ACTIVATE THE GORE SYSTEM KINDA
+local function setup(humanoid)
+    local lastHealth = humanoid.Health
+    humanoid.HealthChanged:Connect(function(health)
+        if health < lastHealth then
+            handleGore(humanoid.Parent, health <= 0)
+        end
+        lastHealth = health
+    end)
+end
+
+workspace.DescendantAdded:Connect(function(d) if d:IsA("Humanoid") then setup(d) end end)
+    for _, d in pairs(workspace:GetDescendants()) do if d:IsA("Humanoid") then setup(d) end end
